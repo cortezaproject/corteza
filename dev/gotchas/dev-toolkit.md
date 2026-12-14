@@ -420,3 +420,7 @@ It sends every body as JSON, so a multipart upload (`-F upload=@file`) answers `
 ## No toolkit command uploads a file
 
 `api.sh` always sends `Content-Type: application/json`, so a multipart upload through it (`-F upload=@…`) fails with "invalid character … in numeric literal", and `dev_ui_verify`'s steps are only click, fill and wait. To put a file somewhere the UI shows it (a message's attachments, a File field, a block's files), write a throwaway spec under `client/web/unify/e2e/` that calls `setInputFiles` on the screen's own file input, run it with `dev_e2e_run`, and delete it; `page.screenshot` in it captures the result at any viewport size.
+
+## Taking your files out to attribute a failure on the primary
+
+On the shared primary `git diff --name-only` lists the peers' in-flight files beside yours, so resetting "everything changed" to HEAD to re-run a spec without your work wipes theirs. Build the list from the files you edited (the board's `--files`, your own edit history), copy those aside, write `git show HEAD:<file>` over each, run the spec, then copy them back.
