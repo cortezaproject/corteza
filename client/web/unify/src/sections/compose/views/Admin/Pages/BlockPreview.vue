@@ -20,17 +20,6 @@
         <CPill v-if="dirty" tone="positive" data-test-id="block-preview-unsaved">
           {{ $t('page.build.preview.unsaved') }}
         </CPill>
-        <Button
-          v-tooltip.bottom="$t('page.build.preview.hide')"
-          icon="pi pi-eye-slash"
-          severity="secondary"
-          text
-          rounded
-          size="small"
-          :aria-label="$t('page.build.preview.hide')"
-          data-test-id="block-preview-hide"
-          @click="emit('hide')"
-        />
       </div>
     </header>
 
@@ -104,8 +93,6 @@ const props = defineProps({
   page: { type: Object, default: () => ({}) },
   blocks: { type: Array, default: () => [] },
 })
-
-const emit = defineEmits(['hide'])
 
 provide(BLOCK_PREVIEW, true)
 

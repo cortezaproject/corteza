@@ -192,13 +192,6 @@ describe('BlockPreview', () => {
     expect(submit.defaultPrevented).toBe(true)
   })
 
-  it('asks to be hidden from its header', async () => {
-    const w = mountCard()
-    await flushPromises()
-    await w.find('[data-test-id="block-preview-hide"]').trigger('click')
-    expect(w.emitted('hide')).toHaveLength(1)
-  })
-
   function overflowBy(w, scrollHeight, clientHeight) {
     const el = w.find('.scroller').element
     Object.defineProperty(el, 'scrollHeight', { configurable: true, value: scrollHeight })

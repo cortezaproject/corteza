@@ -281,14 +281,14 @@
       <div class="flex flex-1 min-w-0 items-center justify-between gap-2">
         <span class="p-dialog-title whitespace-normal break-words">{{ configuratorHeader }}</span>
         <Button
-          v-if="previewBeside && previewHidden"
-          :label="$t('page.build.preview.show')"
-          icon="pi pi-eye"
+          v-if="previewBeside"
+          :label="previewHidden ? $t('page.build.preview.show') : $t('page.build.preview.hide')"
+          :icon="previewHidden ? 'pi pi-eye' : 'pi pi-eye-slash'"
           severity="secondary"
           outlined
           size="small"
-          data-test-id="block-preview-show"
-          @click="setPreviewHidden(false)"
+          :data-test-id="previewHidden ? 'block-preview-show' : 'block-preview-hide'"
+          @click="setPreviewHidden(!previewHidden)"
         />
       </div>
     </template>
@@ -551,7 +551,6 @@
           :page="page"
           :blocks="blocks"
           class="block-preview-beside"
-          @hide="setPreviewHidden(true)"
         />
       </div>
     </Transition>

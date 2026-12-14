@@ -237,9 +237,18 @@ test.describe('block preview in the page builder', () => {
     await expect(show).toBeVisible()
     await expect(card).toHaveCount(0)
 
+    // one button in the dialog's header shows and hides it
+    const hide = page.locator('[data-test-id="block-preview-hide"]')
     await show.click()
     await expect(card).toBeVisible()
     await expect(show).toHaveCount(0)
+    await expect(dialog.locator('[data-test-id="block-preview-hide"]')).toHaveText('Hide preview')
+    await expect(card.locator('[data-test-id="block-preview-hide"]')).toHaveCount(0)
+    await hide.click()
+    await expect(card).toHaveCount(0)
+    await expect(show).toBeVisible()
+    await show.click()
+    await expect(card).toBeVisible()
 
     // closed and opened again on the same page: hidden
     await page.keyboard.press('Escape')
