@@ -247,3 +247,61 @@ func TestDecodeKV_NullClearsEveryKind(t *testing.T) {
 	r.Empty(aux.Final.Foo, "a cleared final struct reads empty")
 	r.Empty(aux.Tags, "a cleared map reads empty")
 }
+
+func TestDecodeKV_FinalReadWhole(t *testing.T) {
+	type (
+		obj struct {
+			On    bool   `json:"on,omitempty"`
+			Name  string `json:"name,omitempty"`
+			Count *int   `json:"count,omitempty"`
+		}
+
+		dst struct {
+			Obj  obj               `kv:"obj,final"`
+			Tags map[string]string `kv:"tags,final"`
+			Ptr  *obj              `kv:"ptr,final"`
+		}
+	)
+
+	var (
+		r   = require.New(t)
+		aux = dst{}
+	)
+
+	r.NoError(DecodeKV(SettingsKV{
+		"obj":  types.JSONText(`{"on":true,"name":"a","count":5}`),
+		"tags": types.JSONText(`{"a":"1","b":"2"}`),
+		"ptr":  types.JSONText(`{"name":"p","count":3}`),
+	}, &aux))
+	r.True(aux.Obj.On)
+	r.Equal("a", aux.Obj.Name)
+	r.Equal(5, *aux.Obj.Count)
+	r.Equal("p", aux.Ptr.Name)
+
+	r.NoError(DecodeKV(SettingsKV{
+		"obj":  types.JSONText(`{}`),
+		"tags": types.JSONText(`{"b":"3"}`),
+		"ptr":  types.JSONText(`{"on":true}`),
+	}, &aux))
+	r.Equal(obj{}, aux.Obj, "a key the new object leaves out reads its zero value")
+	r.Equal(map[string]string{"b": "3"}, aux.Tags, "a key the new map leaves out is gone")
+	r.Equal(&obj{On: true}, aux.Ptr, "a key the new object leaves out reads its zero value")
+
+	aux.Obj = obj{Name: "kept"}
+	r.NoError(DecodeKV(SettingsKV{"obj": types.JSONText(`"not an object"`)}, &aux))
+	r.Equal(obj{Name: "kept"}, aux.Obj, "a value that does not decode leaves the field as it was")
+}
+
+func TestDecodeKV_MessagingAssistantClearedCount(t *testing.T) {
+	var (
+		r   = require.New(t)
+		aux = AppSettings{}
+	)
+
+	r.NoError(DecodeKV(SettingsKV{"messaging.assistant": types.JSONText(`{"disabled":false,"agentID":"","runAs":"","contextMessages":5}`)}, &aux))
+	r.NotNil(aux.Messaging.Assistant.ContextMessages)
+	r.Equal(5, *aux.Messaging.Assistant.ContextMessages)
+
+	r.NoError(DecodeKV(SettingsKV{"messaging.assistant": types.JSONText(`{"disabled":false,"agentID":"","runAs":""}`)}, &aux))
+	r.Nil(aux.Messaging.Assistant.ContextMessages, "a cleared count of earlier messages is unset at once")
+}

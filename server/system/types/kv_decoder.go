@@ -163,10 +163,10 @@ func DecodeKV(kv SettingsKV, dst interface{}, pp ...string) (err error) {
 				continue
 			}
 
-			// A list is read whole into a new slice, so no entry keeps a field
-			// from the one stored in its place before. One that does not decode
-			// leaves the field as it was.
-			if structField.Kind() == reflect.Slice {
+			// A list, and a final struct, map or pointer, is read whole into a
+			// new value, so no entry or key keeps what was stored in its place
+			// before. One that does not decode leaves the field as it was.
+			if readWhole(structField.Kind(), tags["final"]) {
 				fresh := reflect.New(structFType.Type)
 				if val.Unmarshal(fresh.Interface()) == nil {
 					structField.Set(fresh.Elem())
@@ -208,4 +208,17 @@ func DecodeKV(kv SettingsKV, dst interface{}, pp ...string) (err error) {
 	}
 
 	return
+}
+
+// readWhole is whether a stored value replaces the field rather than being
+// decoded over it: every list, and a final struct, map or pointer.
+func readWhole(kind reflect.Kind, final bool) bool {
+	switch kind {
+	case reflect.Slice:
+		return true
+	case reflect.Struct, reflect.Map, reflect.Ptr:
+		return final
+	}
+
+	return false
 }
