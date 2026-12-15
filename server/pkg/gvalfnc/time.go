@@ -18,7 +18,8 @@ func Quarter(in any) (int, error) {
 		return 0, err
 	}
 
-	return int(t.Month() / 4), nil
+	// calendar quarter, 1 to 4, as the SQL drivers compute it
+	return (int(t.Month())-1)/3 + 1, nil
 }
 
 func Year(in any) (int, error) {
