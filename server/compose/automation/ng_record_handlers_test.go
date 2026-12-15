@@ -127,3 +127,28 @@ func TestNgRecordsClone_KeepsTheValuesItSets(t *testing.T) {
 		valuesOf(s.saved.Values))
 	require.Equal(t, map[string][]string{"title": {"old"}, "tags": {"a", "b"}}, valuesOf(src.Values))
 }
+
+// valuesInput is the input a record step's form shows for its values argument
+func valuesInput(fn atypes.ConstructFunction) atypes.SectionElementInput {
+	for _, seg := range fn.Segments {
+		for _, sec := range seg.Sections {
+			for _, el := range sec.Elements {
+				if el.Input.Argument == "values" {
+					return el.Input
+				}
+			}
+		}
+	}
+	return atypes.SectionElementInput{}
+}
+
+func TestNgRecords_ValuesListFieldsOnCreateOnly(t *testing.T) {
+	h, _ := recordHandler()
+	req := require.New(t)
+
+	req.True(valuesInput(h.Create()).Context.ListFields)
+	req.Equal("FieldValueMap", valuesInput(h.Update()).Type)
+	req.False(valuesInput(h.Update()).Context.ListFields)
+	req.Equal("FieldValueMap", valuesInput(h.Clone()).Type)
+	req.False(valuesInput(h.Clone()).Context.ListFields)
+}

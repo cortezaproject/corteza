@@ -155,5 +155,9 @@ type (
 		// Clears names arguments removed together with this one when it is
 		// cleared, e.g. an attachment's name with its content.
 		Clears []string `json:"clears,omitempty"`
+
+		// ListFields lays a field-value input out as one row per field of its
+		// module, an empty row writing nothing, in place of rows added one by one.
+		ListFields bool `json:"listFields,omitempty"`
 	}
 )

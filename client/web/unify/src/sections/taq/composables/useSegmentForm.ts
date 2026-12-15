@@ -48,12 +48,11 @@ export function useSegmentForm(options: {
   }
 
   function resolveContextProps(context: any) {
-    if (!context?.dependsOn) return {}
-
     const resolved: Record<string, any> = {}
-    for (const [propName, sourceArgument] of Object.entries(context.dependsOn)) {
+    for (const [propName, sourceArgument] of Object.entries(context?.dependsOn || {})) {
       resolved[propName] = getEffectiveValue(sourceArgument as string)
     }
+    if (context?.listFields) resolved.listFields = true
     return resolved
   }
 

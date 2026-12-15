@@ -48,7 +48,7 @@ editing forms.
 - `form/CReferenceChip.vue` — the "bound to upstream value" chip: click re-opens panel, clear unbinds.
 - `form/inputs/registry.ts` — `input.type` → editor component map (lib CInput\* + local aggregates); fallback InputText.
 - `form/inputs/CInputArray.vue` — multi-row list argument; per-row value-or-reference (`toggleRowReference` with stable row targets).
-- `form/inputs/CInputFieldValueMap.vue` — record field→value rows (module fields + system fields); per-field value-or-reference.
+- `form/inputs/CInputFieldValueMap.vue` — record field→value rows (module fields + system fields); per-field value-or-reference. With `listFields` (the catalog's `context.listFields`, on Create Record's Values only) every field of the module is a row in the module's order, labelled and starred when required, with no field picker, delete or Add field value, and an empty row writes nothing; a set field the module no longer has stays listed after them. Without it (Update and Clone Record) rows are added one by one, since there a missing row keeps the field and an empty one clears it.
 - `form/inputs/CInputWorkflowInputMap.vue` — Run Workflow step: the selected workflow's declared inputs as value-or-reference rows (registered as `WorkflowInputMap`, alongside `Workflow`/`WorkflowSelector` → lib `CInputWorkflow`).
 - `form/viewers/registry.ts` — `input.type` → read-only viewer map used by `StepPreviewPopover`; falls back to `CViewText`.
 - `form/viewers/CView*.vue` — one viewer per input type: `Text`, `Select` (label lookup), `Namespace`/`Module`/`Agent` (ID → display name), `User` (ID → avatar and display name), `Reference` (chip), `FieldValueMap` (row summary), `CorredorScript` (the script's label over its stored name, one fetch shared by every row).

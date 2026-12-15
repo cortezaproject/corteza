@@ -3221,10 +3221,15 @@
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-10"
     },
-    "client/web/unify/src/sections/taq/components/builder/form/inputs/CInputFieldValueMap.vue": {
-      "h": "0e51cad61d62",
+    "client/web/unify/src/sections/taq/components/builder/form/inputs/CInputFieldValueMap.listFields.test.js": {
+      "h": "546388c211b8",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-12-15"
+    },
+    "client/web/unify/src/sections/taq/components/builder/form/inputs/CInputFieldValueMap.vue": {
+      "h": "1f7e80e833b3",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-12-15"
     },
     "client/web/unify/src/sections/taq/components/builder/form/inputs/CInputSheetGrid.vue": {
       "h": "4cf200c5caad",
@@ -3531,15 +3536,20 @@
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
       "t": "2026-11-11"
     },
+    "client/web/unify/src/sections/taq/composables/useSegmentForm.listFields.test.ts": {
+      "h": "7a7918c7c6c5",
+      "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
+      "t": "2026-12-15"
+    },
     "client/web/unify/src/sections/taq/composables/useSegmentForm.placeholder.test.ts": {
       "h": "bd0a3fda46e9",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
       "t": "2026-09-22"
     },
     "client/web/unify/src/sections/taq/composables/useSegmentForm.ts": {
-      "h": "115b0561986f",
+      "h": "07755bd113c4",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-12-15"
     },
     "client/web/unify/src/sections/taq/config/categories.js": {
       "h": "b20c0718b50d",

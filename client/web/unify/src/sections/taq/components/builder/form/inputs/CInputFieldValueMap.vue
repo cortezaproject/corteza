@@ -1,5 +1,51 @@
 <template>
-  <div class="flex flex-col gap-3">
+  <!-- One row per field of the module; an empty row writes nothing -->
+  <div v-if="listFields" class="field-list flex flex-col gap-3">
+    <p v-if="!moduleID" class="field-list-hint text-description m-0">
+      {{ t('builder.fieldValueMap.selectModuleFirst') }}
+    </p>
+    <div v-for="(row, index) in rows" :key="row.field" class="field-list-row">
+      <label
+        :for="`${uid}-${row.field}`"
+        class="field-list-label block mb-1 text-sm font-medium text-color whitespace-normal break-words"
+      >
+        {{ getFieldDef(row.field).label || row.field }}
+        <span v-if="getFieldDef(row.field).isRequired" class="text-red-500">*</span>
+      </label>
+
+      <CReferenceChip
+        v-if="row.ref"
+        :label="formatRefLabel(row.ref)"
+        @click="emit('toggleRowReference', row.field)"
+        @clear="clearRowRef(index)"
+      />
+
+      <div v-else class="flex gap-1 items-center">
+        <CFieldEditor
+          :id="`${uid}-${row.field}`"
+          :field="getFieldDef(row.field)"
+          :namespace="namespace"
+          :model-value="row.value"
+          :disabled="disabled"
+          :add-label="t('builder.fieldValueMap.addValue')"
+          class="w-full"
+          @update:model-value="onFieldValueUpdate(row, $event)"
+        />
+        <Button
+          icon="pi pi-link"
+          text
+          rounded
+          size="small"
+          :severity="isRowReferenceActive(row.field) ? 'primary' : 'secondary'"
+          :title="t('builder.form.referenceToggle')"
+          :aria-label="t('builder.form.referenceToggle')"
+          @click.stop="emit('toggleRowReference', row.field)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div v-else class="flex flex-col gap-3">
     <div
       v-for="(row, index) in rows"
       :key="index"
@@ -71,7 +117,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CReferenceChip from '../CReferenceChip.vue'
 import { CFieldEditor } from '@planetcrust/human-vue/src/components/field'
@@ -97,10 +143,16 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // One row per field of the module, in place of rows added one by one
+  listFields: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'toggleRowReference'])
 const { t } = useI18n()
+const uid = useId()
 const moduleStore = useModuleStore()
 
 // Record/User sub-editors resolve their record list against a namespace. The
@@ -131,10 +183,17 @@ function modelValueToRows(val) {
   })
 }
 
-// Convert rows to modelValue format
+// A value that sets nothing: none, blank, or a multi-value list of blanks
+function isEmptyValue(value) {
+  if (Array.isArray(value)) return value.every(isEmptyValue)
+  return value == null || value === ''
+}
+
+// Convert rows to modelValue format; listing every field, an empty row is left out
 function rowsToModelValue() {
   const result = {}
   for (const row of rows.value) {
+    if (props.listFields && !row.ref && isEmptyValue(row.value)) continue
     if (row.field) {
       if (row.ref) {
         result[row.field] = { value: '', scope: row.ref.scope, source: row.ref.source }
@@ -196,6 +255,18 @@ function getFieldDef(fieldName) {
     }
   }
   return f
+}
+
+// Listing every field: a row for each of the module's fields in its order,
+// then any set field the module no longer has
+function ensureFieldRows() {
+  if (!props.listFields || !fields.value.length) return
+  const byField = new Map(rows.value.map(r => [r.field, r]))
+  const names = new Set(fields.value.map(f => f.name))
+  rows.value = [
+    ...fields.value.map(f => byField.get(f.name) || { field: f.name, value: '' }),
+    ...rows.value.filter(r => r.field && !names.has(r.field)),
+  ]
 }
 
 function addRow() {
@@ -267,6 +338,7 @@ async function fetchModuleFields() {
   } finally {
     loading.value = false
   }
+  ensureFieldRows()
 }
 
 defineExpose({ setRowReference })
@@ -280,6 +352,7 @@ watch(
     // Only update if externally changed to avoid cursor jumps
     if (JSON.stringify(val) !== JSON.stringify(current)) {
       rows.value = incoming.length ? incoming : []
+      ensureFieldRows()
     }
   },
   { immediate: true },

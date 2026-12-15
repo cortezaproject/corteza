@@ -324,6 +324,7 @@ func (h ngRecordsHandler) Create() atypes.ConstructFunction {
 								"namespaceID": "namespace",
 								"moduleID":    "module",
 							},
+							ListFields: true,
 						},
 					},
 				}},
