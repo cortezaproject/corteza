@@ -53,20 +53,30 @@ cards:
     title: Workflows
 condition:
   addCondition: Add condition
+  addValues: Add values
   addGroup: Add group
   and: AND
   enterValue: Enter value
   matchAll: All match
   matchAny: Any match
   operators:
-    eq: equals
-    gt: greater than
-    gte: greater or equal
+    contains: contains
+    date:
+      gt: is after
+      gte: is on or after
+      lt: is before
+      lte: is on or before
+    eq: is
+    gt: is greater than
+    gte: is at least
+    in: is one of
     isNotNull: is not empty
     isNull: is empty
-    lt: less than
-    lte: less or equal
-    ne: not equals
+    lt: is less than
+    lte: is at most
+    ne: is not
+    notContains: does not contain
+    notIn: is not one of
   or: OR
   remove: Remove this condition
   selectValue: Select value

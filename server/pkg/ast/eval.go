@@ -2,6 +2,7 @@ package ast
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/expr"
@@ -146,7 +147,7 @@ func evalRef(node *ASTNode, scope map[string]*expr.Vars) (expr.TypedValue, error
 		}
 		return boolResult(!b)
 
-	// ── null checks ───────────────────────────────────────────────
+	// ── empty checks: no value, an empty text or an empty list ────
 	case "isNull", "null":
 		if len(node.Args) != 1 {
 			return nil, fmt.Errorf("eval: %s requires exactly 1 argument", node.Ref)
@@ -155,7 +156,7 @@ func evalRef(node *ASTNode, scope map[string]*expr.Vars) (expr.TypedValue, error
 		if err != nil {
 			return nil, err
 		}
-		return boolResult(v == nil || v.Get() == nil)
+		return boolResult(isEmpty(v))
 
 	case "isNotNull", "notNull":
 		if len(node.Args) != 1 {
@@ -165,7 +166,35 @@ func evalRef(node *ASTNode, scope map[string]*expr.Vars) (expr.TypedValue, error
 		if err != nil {
 			return nil, err
 		}
-		return boolResult(v != nil && v.Get() != nil)
+		return boolResult(!isEmpty(v))
+
+	// ── membership ────────────────────────────────────────────────
+	// contains: a list holds the value, or a text holds it as a part.
+	// in: the value equals one of a list's items; a list on the left
+	// matches when any of its items does.
+	case "contains", "notContains", "in", "notIn":
+		if len(node.Args) != 2 {
+			return nil, fmt.Errorf("eval: %s requires exactly 2 arguments", node.Ref)
+		}
+		left, err := Eval(node.Args[0], scope)
+		if err != nil {
+			return nil, err
+		}
+		right, err := Eval(node.Args[1], scope)
+		if err != nil {
+			return nil, err
+		}
+
+		var found bool
+		if node.Ref == "contains" || node.Ref == "notContains" {
+			found = contains(left, right)
+		} else {
+			found = isOneOf(left, right)
+		}
+		if strings.HasPrefix(node.Ref, "not") {
+			found = !found
+		}
+		return boolResult(found)
 
 	// ── comparisons ───────────────────────────────────────────────
 	case "eq", "ne", "lt", "gt", "lte", "gte":
@@ -208,16 +237,118 @@ func evalRef(node *ASTNode, scope map[string]*expr.Vars) (expr.TypedValue, error
 	}
 }
 
+// raw is a value's plain Go form, nil for none
+func raw(v expr.TypedValue) any {
+	if v == nil {
+		return nil
+	}
+	return v.Get()
+}
+
+// items are the plain elements of a list value; ok is false for anything
+// that is not a list
+func items(v any) (out []any, ok bool) {
+	switch c := v.(type) {
+	case expr.TypedValue:
+		return items(c.Get())
+	case []expr.TypedValue:
+		out = make([]any, len(c))
+		for i, tv := range c {
+			out[i] = raw(tv)
+		}
+		return out, true
+	case nil, []byte:
+		return nil, false
+	}
+
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Slice {
+		return nil, false
+	}
+	out = make([]any, rv.Len())
+	for i := range out {
+		out[i] = rv.Index(i).Interface()
+		if tv, is := out[i].(expr.TypedValue); is {
+			out[i] = raw(tv)
+		}
+	}
+	return out, true
+}
+
+// isEmpty is true for no value, an empty text and an empty list
+func isEmpty(v expr.TypedValue) bool {
+	r := raw(v)
+	if r == nil {
+		return true
+	}
+	if s, ok := r.(string); ok {
+		return s == ""
+	}
+	if l, ok := items(r); ok {
+		return len(l) == 0
+	}
+	return false
+}
+
+func equal(a, b any) bool {
+	cmp, err := compareRaw(a, b)
+	return err == nil && cmp == 0
+}
+
+// contains is true when a list holds the value, or a text holds it as a part
+func contains(left, right expr.TypedValue) bool {
+	needle := raw(right)
+	if needle == nil {
+		return false
+	}
+	if l, ok := items(raw(left)); ok {
+		for _, item := range l {
+			if equal(item, needle) {
+				return true
+			}
+		}
+		return false
+	}
+	if raw(left) == nil {
+		return false
+	}
+	hay, herr := cast.ToStringE(raw(left))
+	part, perr := cast.ToStringE(needle)
+	return herr == nil && perr == nil && strings.Contains(hay, part)
+}
+
+// isOneOf is true when the value equals one of the list's items, or for a
+// list value, when any of its items does; a single value on the right is a
+// list of one
+func isOneOf(left, right expr.TypedValue) bool {
+	options, ok := items(raw(right))
+	if !ok {
+		options = []any{raw(right)}
+	}
+	values, ok := items(raw(left))
+	if !ok {
+		values = []any{raw(left)}
+	}
+	for _, v := range values {
+		if v == nil {
+			continue
+		}
+		for _, o := range options {
+			if equal(v, o) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // compareValues compares two TypedValues numerically or as strings.
 // Returns negative, zero, or positive.
 func compareValues(a, b expr.TypedValue) (int, error) {
-	var av, bv interface{}
-	if a != nil {
-		av = a.Get()
-	}
-	if b != nil {
-		bv = b.Get()
-	}
+	return compareRaw(raw(a), raw(b))
+}
+
+func compareRaw(av, bv any) (int, error) {
 	if av == nil && bv == nil {
 		return 0, nil
 	}

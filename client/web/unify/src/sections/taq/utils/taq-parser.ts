@@ -527,9 +527,28 @@ export function opLabels(t: Translate): OpLabels {
     gte: t('builder.condition.operators.gte'),
     isNull: t('builder.condition.operators.isNull'),
     isNotNull: t('builder.condition.operators.isNotNull'),
+    contains: t('builder.condition.operators.contains'),
+    notContains: t('builder.condition.operators.notContains'),
+    in: t('builder.condition.operators.in'),
+    notIn: t('builder.condition.operators.notIn'),
     and: t('builder.condition.and'),
     or: t('builder.condition.or'),
   }
+}
+
+// A literal's text; a list's items joined by commas
+function valueText(v: Record<string, unknown>): string {
+  const raw = v['@value']
+  if (Array.isArray(raw)) {
+    return raw
+      .map(item =>
+        item && typeof item === 'object'
+          ? String((item as Record<string, unknown>)['@value'] ?? '')
+          : String(item),
+      )
+      .join(', ')
+  }
+  return String(raw ?? '')
 }
 
 /**
@@ -540,8 +559,7 @@ export function conditionToShort(node: Record<string, unknown>, ops: OpLabels): 
 
   // Leaf: value
   if (node.value && typeof node.value === 'object') {
-    const v = node.value as Record<string, unknown>
-    return String(v['@value'] ?? '')
+    return valueText(node.value as Record<string, unknown>)
   }
 
   // Leaf: symbol
@@ -587,8 +605,7 @@ export function conditionToSegments(
 
   // Leaf: value
   if (node.value && typeof node.value === 'object') {
-    const v = node.value as Record<string, unknown>
-    return [{ type: 'text', value: String(v['@value'] ?? '') }]
+    return [{ type: 'text', value: valueText(node.value as Record<string, unknown>) }]
   }
 
   // Leaf: symbol

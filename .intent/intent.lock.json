@@ -3156,10 +3156,15 @@
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-10-29"
     },
-    "client/web/unify/src/sections/taq/components/builder/condition/ConditionRow.vue": {
-      "h": "894a3b3a998b",
+    "client/web/unify/src/sections/taq/components/builder/condition/ConditionRow.operators.test.js": {
+      "h": "16a3841b6c75",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-12-15"
+    },
+    "client/web/unify/src/sections/taq/components/builder/condition/ConditionRow.vue": {
+      "h": "63a3c0486c23",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-12-15"
     },
     "client/web/unify/src/sections/taq/components/builder/ConfigSidebar.vue": {
       "h": "300a5c748a29",
@@ -3571,6 +3576,11 @@
       "doc": "client/web/unify/src/sections/taq/sidebar/sidebar.intent.md",
       "t": "2026-07-23"
     },
+    "client/web/unify/src/sections/taq/utils/condition-operators.js": {
+      "h": "b50db4dc5f28",
+      "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
+      "t": "2026-12-15"
+    },
     "client/web/unify/src/sections/taq/utils/fit-viewport.test.ts": {
       "h": "364a9065ca26",
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
@@ -3601,15 +3611,20 @@
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
       "t": "2026-11-11"
     },
+    "client/web/unify/src/sections/taq/utils/taq-parser.labels.test.ts": {
+      "h": "821d06b3902f",
+      "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
+      "t": "2026-12-15"
+    },
     "client/web/unify/src/sections/taq/utils/taq-parser.layout.test.ts": {
       "h": "de9f81d546ac",
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/utils/taq-parser.ts": {
-      "h": "1bae44a14041",
+      "h": "15f50c1e3e4d",
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-12-15"
     },
     "client/web/unify/src/sections/taq/utils/trace-path.test.ts": {
       "h": "8401fb6745c1",

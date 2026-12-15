@@ -61,7 +61,24 @@
           class="flex items-center gap-1"
           @focusin="emit('toggleReference', { side: 'value', edgeId, rowIndex })"
         >
+          <!-- Is one of: several values, as chips or in the field's own multi-value editor -->
+          <CInputTags
+            v-if="isOneOfOp && group !== 'choice'"
+            :model-value="listValue"
+            :placeholder="$t('builder.condition.addValues')"
+            class="condition-values flex-1 min-w-0"
+            @update:model-value="onListChange"
+          />
           <CFieldEditor
+            v-else-if="isOneOfOp"
+            :field="multiFieldDef"
+            :namespace="resolvedNamespace"
+            :model-value="listValue"
+            class="flex-1 min-w-0"
+            @update:model-value="onListChange"
+          />
+          <CFieldEditor
+            v-else
             :field="resolvedFieldDef"
             :namespace="resolvedNamespace"
             :model-value="valueVal"
@@ -101,8 +118,16 @@ import { useI18n } from 'vue-i18n'
 import CReferenceChip from '../form/CReferenceChip.vue'
 import { CFieldEditor } from '@planetcrust/human-vue/src/components/field'
 import { components, useModuleStore } from '@planetcrust/human-vue'
+import {
+  isEmptyCheck,
+  isOneOf,
+  offers,
+  operatorGroup,
+  operatorLabelKey,
+  operatorsFor,
+} from '@/sections/taq/utils/condition-operators'
 
-const { CInputSelect } = components
+const { CInputSelect, CInputTags } = components
 
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
@@ -147,18 +172,20 @@ function resolveLabel(scope, symbol) {
 }
 
 // Operator definitions — must match server/pkg/ast/eval.go refs
-const OPERATORS = ['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'isNull', 'isNotNull']
+// What the checked value is decides the operators offered
+const group = computed(() =>
+  operatorGroup({ kind: resolvedFieldDef.value.kind, ...variableInfo.value }),
+)
 
 const operatorOptions = computed(() =>
-  OPERATORS.map(op => ({
+  operatorsFor(group.value, props.node.ref || 'eq').map(op => ({
     value: op,
-    label: t(`builder.condition.operators.${op}`),
+    label: t(operatorLabelKey(op, group.value)),
   })),
 )
 
-const isNullCheck = computed(() => {
-  return props.node.ref === 'isNull' || props.node.ref === 'isNotNull'
-})
+const isNullCheck = computed(() => isEmptyCheck(props.node.ref))
+const isOneOfOp = computed(() => isOneOf(props.node.ref))
 
 // --- Variable (left side) ---
 
@@ -184,19 +211,39 @@ function makeFieldDef(kind = 'String', options = {}) {
 }
 
 const resolvedFieldDef = vueRef(makeFieldDef())
+// Whether the checked value's type is known, and whether it is a list
+const variableInfo = vueRef({ known: false, isList: false })
+// The field's own editor taking several values, for "is one of"
+const multiFieldDef = computed(() => ({ ...resolvedFieldDef.value, isMulti: true }))
 // The namespace the resolved field's module lives in; Record/User sub-editors
 // need it to list records, and the builder has no `$namespace` to inject.
 const resolvedNamespace = vueRef({})
 const userChangedSymbol = vueRef(false)
+// A variable picked from Step Results: its operator follows the new type,
+// its value stays
+const variablePicked = vueRef(false)
 
 // Derived for use in onValueChange typing logic
 const resolvedVariableType = computed(() => resolvedFieldDef.value.kind)
 
-watch(resolvedVariableType, (newKind, oldKind) => {
-  if (oldKind && newKind !== oldKind && !hasValueRef.value && userChangedSymbol.value) {
-    onClearValue()
-  }
+// A changed variable keeps an operator its type offers; a typed one whose
+// type changed starts with an empty value
+watch([resolvedVariableType, group], ([kind, grp], [oldKind]) => {
+  const typed = userChangedSymbol.value
+  const picked = variablePicked.value
   userChangedSymbol.value = false
+  variablePicked.value = false
+  if (!oldKind) return
+
+  const op = props.node.ref || 'eq'
+  const fixOp = (typed || picked) && !offers(grp, op)
+  const clearValue = typed && kind !== oldKind && !hasValueRef.value
+  if (!fixOp && !clearValue) return
+
+  const newNode = cloneNode(props.node)
+  if (fixOp) newNode.ref = operatorsFor(grp)[0]
+  withValueFor(newNode, op, clearValue)
+  emit('update', newNode)
 })
 
 // The value side's field and namespace, assigned together once resolved: a
@@ -205,14 +252,23 @@ watch(resolvedVariableType, (newKind, oldKind) => {
 let resolveRun = 0
 watchEffect(async () => {
   const run = ++resolveRun
-  const { fieldDef, namespace } = await resolveValueField(leftArg.value, upstreamResults.value)
+  const { fieldDef, namespace, known, isList } = await resolveValueField(
+    leftArg.value,
+    upstreamResults.value,
+  )
   if (run !== resolveRun) return
   resolvedFieldDef.value = fieldDef
   resolvedNamespace.value = namespace
+  variableInfo.value = { known, isList }
 })
 
 async function resolveValueField(left, upstream) {
-  const plain = kind => ({ fieldDef: makeFieldDef(kind), namespace: {} })
+  const plain = kind => ({
+    fieldDef: makeFieldDef(kind),
+    namespace: {},
+    known: !!kind,
+    isList: false,
+  })
 
   if (!left?.symbol || !left?.meta?.scope) return plain()
   const scope = left.meta.scope
@@ -225,7 +281,10 @@ async function resolveValueField(left, upstream) {
   const topLevel = (step.properties || step.results || []).find(r => r.sourceName === topLevelName)
   if (!topLevel) return plain()
 
-  if (symbol === topLevelName) return plain(topLevel.types?.[0] || 'String')
+  if (symbol === topLevelName) {
+    const type = topLevel.types?.[0]
+    return { ...plain(type || 'String'), known: !!type }
+  }
 
   if (topLevel.types?.includes('ComposeRecord') && symbol.startsWith(`${topLevelName}.`)) {
     const fieldPath = symbol.substring(topLevelName.length + 1)
@@ -256,6 +315,8 @@ async function resolveValueField(left, upstream) {
           if (field) {
             return {
               namespace: { namespaceID: topLevel.namespaceID },
+              known: true,
+              isList: !!field.isMulti,
               fieldDef: {
                 kind: field.kind,
                 name: field.name,
@@ -301,6 +362,13 @@ const valueVal = computed(() => {
     return right.value['@value'] ?? ''
   }
   return ''
+})
+
+// The values of "is one of", as text for the inputs
+const listValue = computed(() => {
+  const v = rightArg.value?.value?.['@value']
+  if (!Array.isArray(v)) return []
+  return v.map(item => String(item && typeof item === 'object' ? item['@value'] : item))
 })
 
 // --- Deep clone helper ---
@@ -353,17 +421,44 @@ function onValueRefEdit(val) {
   emit('update', newNode)
 }
 
+// Shapes a node's value side for its operator: none for an empty check, a
+// list for "is one of", else one value. `from` is the operator it had; the
+// value is reset when the shape changes, or when `reset` asks.
+function withValueFor(newNode, from, reset = false) {
+  const op = newNode.ref
+  if (!newNode.args) newNode.args = [{ symbol: '', meta: {} }]
+  if (isEmptyCheck(op)) {
+    newNode.args = newNode.args.slice(0, 1)
+    return newNode
+  }
+  const right = newNode.args[1]
+  const linked = right?.symbol && right?.meta?.scope
+  const shapeChanged = isOneOf(op) !== isOneOf(from) || isEmptyCheck(from)
+  if (!right || (!linked && (reset || shapeChanged))) {
+    newNode.args[1] = isOneOf(op)
+      ? { value: { '@type': 'Array', '@value': [] } }
+      : { value: { '@type': 'String', '@value': '' } }
+  }
+  return newNode
+}
+
 function onOperatorChange(op) {
   const newNode = cloneNode(props.node)
+  const from = newNode.ref || 'eq'
   newNode.ref = op
+  emit('update', withValueFor(newNode, from))
+}
 
-  if (op === 'isNull' || op === 'isNotNull') {
-    newNode.args = (newNode.args || []).slice(0, 1)
-  } else if (!newNode.args || newNode.args.length < 2) {
-    if (!newNode.args) newNode.args = [{ symbol: '', meta: {} }]
-    newNode.args[1] = { value: { '@type': 'String', '@value': '' } }
-  }
-
+// "Is one of" values, saved as a plain list the server types item by item:
+// numbers stay numbers, everything else is text (IDs too)
+function onListChange(values) {
+  const newNode = cloneNode(props.node)
+  if (!newNode.args) newNode.args = [{ symbol: '', meta: {} }]
+  const items = (values || []).map(v => {
+    const s = String(v).trim()
+    return group.value === 'number' && s !== '' && !isNaN(Number(s)) ? Number(s) : s
+  })
+  newNode.args[1] = { value: { '@type': 'Array', '@value': items } }
   emit('update', newNode)
 }
 
@@ -421,6 +516,7 @@ function applyReference(side, scope, source) {
 
   const refNode = { symbol: source, meta: { scope } }
   if (side === 'variable') {
+    variablePicked.value = true
     newNode.args[0] = refNode
     if (!newNode.args[1] && !isNullCheck.value) {
       newNode.args[1] = { value: { '@type': 'String', '@value': '' } }

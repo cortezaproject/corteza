@@ -86,7 +86,12 @@ func (t *TypedValue) UnmarshalJSON(in []byte) (err error) {
 		return fmt.Errorf("invalid value definition: missing @type definition")
 	}
 
-	t.V, err = TypeRegistry(aux.Type).Cast(aux.Value)
+	typ := TypeRegistry(aux.Type)
+	if typ == nil {
+		return fmt.Errorf("invalid value definition: unknown @type %q", aux.Type)
+	}
+
+	t.V, err = typ.Cast(aux.Value)
 	return
 }
 
@@ -109,6 +114,17 @@ func (t *TypedValue) MarshalJSON() ([]byte, error) {
 	case "ID", "Record", "User":
 		v := aux.Value.(uint64)
 		aux.Value = strconv.FormatUint(v, 10)
+	}
+
+	// A list's items are written plain, as they are read
+	if items, ok := aux.Value.([]expr.TypedValue); ok {
+		plain := make([]any, len(items))
+		for i, item := range items {
+			if item != nil {
+				plain[i] = item.Get()
+			}
+		}
+		aux.Value = plain
 	}
 
 	return json.Marshal(aux)
@@ -192,6 +208,8 @@ func TypeRegistry(ref string) expr.Type {
 		return &expr.String{}
 	case "DateTime":
 		return &expr.DateTime{}
+	case "Array":
+		return &expr.Array{}
 	}
 
 	return nil

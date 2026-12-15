@@ -60,3 +60,29 @@ describe('taq-parser labels', () => {
     ).toBe('a ist 1 UND b ist leer')
   })
 })
+
+describe('taq-parser — is one of', () => {
+  it('writes a list value as its items joined by commas', () => {
+    const condition = {
+      ref: 'in',
+      args: [
+        { symbol: 'notes', meta: { scope: 'trigger_1' } },
+        {
+          value: {
+            '@type': 'Array',
+            '@value': [
+              { '@type': 'String', '@value': 'urgent' },
+              { '@type': 'String', '@value': 'rush' },
+            ],
+          },
+        },
+      ],
+    }
+    const ops = { in: 'is one of' }
+    expect(conditionToShort(condition, ops)).toBe('notes is one of urgent, rush')
+    expect(conditionToSegments(condition, ops).at(-1)).toEqual({
+      type: 'text',
+      value: 'urgent, rush',
+    })
+  })
+})
