@@ -3367,19 +3367,19 @@
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.search.test.js": {
-      "h": "b774e414e5ec",
+      "h": "fb475a5edb8e",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-12-15"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.tiles.test.js": {
-      "h": "2aa578f72994",
+      "h": "ab832765a4fb",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-12-10"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.vue": {
-      "h": "b55a519c8e25",
+      "h": "56354a84eee2",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-11-11"
+      "t": "2026-12-15"
     },
     "client/web/unify/src/sections/taq/components/builder/ReferencePanel.vue": {
       "h": "ab7ff362e748",

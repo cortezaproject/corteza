@@ -16,6 +16,9 @@
           @keydown="onSearchKeydown"
         />
       </IconField>
+      <p v-if="isSearching" class="search-key-hint text-xs text-muted-color">
+        <CKeysText :text="$t('builder.nodePicker.keyHint')" />
+      </p>
 
       <!-- Flow-control constructs, one click away -->
       <div
@@ -45,6 +48,21 @@
     <div class="flex flex-1 overflow-hidden">
       <!-- Left Pane: Groups under their concern headings -->
       <div class="w-72 shrink-0 border-e border-surface p-3 overflow-y-auto">
+        <!-- Searching: every match, or one group's -->
+        <button
+          v-if="isSearching"
+          type="button"
+          class="search-all w-full flex items-center gap-3 px-3 py-1.5 mb-2 rounded-border text-start text-color transition-colors"
+          :class="!searchGroup ? 'bg-emphasis font-semibold' : 'font-medium hover:bg-emphasis'"
+          :aria-current="!searchGroup ? 'true' : undefined"
+          @click="searchGroup = null"
+        >
+          <span class="flex-1 whitespace-normal break-words">
+            {{ $t('builder.nodePicker.allResults') }}
+          </span>
+          <span class="text-xs text-muted-color font-normal">{{ matchCount }}</span>
+        </button>
+
         <section
           v-for="heading in headedCategories"
           :key="heading.key"
@@ -57,26 +75,35 @@
             {{ heading.label }}
           </h3>
 
-          <!-- Searching: the groups holding a match, with their match counts -->
+          <!-- Searching: the groups holding a match, with their match counts; one narrows the list to its matches -->
           <div v-if="isSearching" class="space-y-0.5">
-            <div
+            <button
               v-for="category in heading.categories"
               :key="category.id"
-              class="search-group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-color"
+              type="button"
+              class="search-group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-start text-color transition-colors"
+              :class="searchGroup === category.id ? 'bg-emphasis' : 'hover:bg-emphasis'"
+              :aria-current="searchGroup === category.id ? 'true' : undefined"
+              @click="searchGroup = category.id"
             >
               <TaqTile
                 :icon="category.icon"
                 :hue="category.hue"
                 :connector="category.connector"
                 size="sm"
+                :solid="searchGroup === category.id"
+                lift
               />
-              <span class="flex-1 font-medium whitespace-normal break-words">
+              <span
+                class="flex-1 whitespace-normal break-words"
+                :class="searchGroup === category.id ? 'font-semibold' : 'font-medium'"
+              >
                 {{ category.label }}
               </span>
               <span class="search-group-count text-xs text-muted-color">
                 {{ category.nodes.length }}
               </span>
-            </div>
+            </button>
           </div>
 
           <!-- Browsing: pick a group -->
@@ -159,7 +186,7 @@
                   ]"
                   :aria-disabled="node.disabled"
                   :aria-selected="index === highlighted ? 'true' : 'false'"
-                  @mousemove="!node.disabled && (highlighted = index)"
+                  @mousemove="onRowPointer($event, index, node)"
                   @click="selectNode(node)"
                 >
                   <div class="flex items-start gap-3">
@@ -213,6 +240,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaqTile from '../common/TaqTile.vue'
 import { HEADINGS, byUsage, categoryKey, categoryTile } from '../../config/categories'
+import CKeysText from '@planetcrust/human-vue/src/components/keys/CKeysText.vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import {
   DEFAULT_ACTION_ICON,
@@ -423,14 +451,34 @@ function countLabel(n) {
   )
 }
 
-// The listed groups, each with its heading and rows ({ key, node, index }): every group
-// holding a match while searching, else the active group; index runs across all of them
+// The group a search is narrowed to, null for every match
+const searchGroup = ref(null)
+
+watch(orderedCategories, categories => {
+  if (searchGroup.value && !categories.some(c => c.id === searchGroup.value)) {
+    searchGroup.value = null
+  }
+})
+
+watch(isSearching, searching => {
+  if (!searching) searchGroup.value = null
+})
+
+const matchCount = computed(() =>
+  orderedCategories.value.reduce((sum, c) => sum + c.nodes.length, 0),
+)
+
+// The listed groups, each with its heading and rows ({ key, node, index }): while
+// searching, every group holding a match or the one narrowed to, else the active
+// group; index runs across all of them
 const sections = computed(() => {
-  const categories = isSearching.value
-    ? orderedCategories.value
-    : activeCategory.value
-      ? [activeCategory.value]
-      : []
+  let categories = []
+  if (isSearching.value) {
+    const narrowed = orderedCategories.value.find(c => c.id === searchGroup.value)
+    categories = narrowed ? [narrowed] : orderedCategories.value
+  } else if (activeCategory.value) {
+    categories = [activeCategory.value]
+  }
   let index = 0
   return categories.map(category => {
     const rows = sortNodes(category.nodes).map(node => ({
@@ -450,28 +498,37 @@ const sections = computed(() => {
 // Every listed row, in the order the arrow keys walk them
 const visibleNodes = computed(() => sections.value.flatMap(section => section.rows))
 
-// Highlighted row index into visibleNodes, -1 for none: a browsed category
-// starts with none, a search with its first enabled match so Enter picks it
+// Highlighted row index into visibleNodes, -1 for none. Every list starts with
+// none, so Enter adds nothing until the pointer or an arrow key lands on a row.
 const highlighted = ref(-1)
 const rowEls = []
 
-function firstEnabled() {
-  return visibleNodes.value.findIndex(row => !row.node.disabled)
-}
-
 watch(
-  [searchQuery, selectedGroup, visibleNodes],
+  [searchQuery, selectedGroup, searchGroup, visibleNodes],
   () => {
-    highlighted.value = isSearching.value ? firstEnabled() : -1
+    highlighted.value = -1
   },
   { immediate: true },
 )
 
-// Moves the highlight by `step` to the next enabled row, wrapping at either end
+// The pointer's last position over the rows. A row is highlighted only when the
+// pointer really moves: the mousemove a browser sends for a pointer resting
+// where the dialog opened carries the position it already had.
+let lastPointer = null
+
+function onRowPointer(event, index, node) {
+  const at = `${event.clientX},${event.clientY}`
+  const moved = lastPointer !== null && lastPointer !== at
+  lastPointer = at
+  if (moved && !node.disabled) highlighted.value = index
+}
+
+// Moves the highlight by `step` to the next enabled row, wrapping at either
+// end; from none, down lands on the first row and up on the last
 function moveHighlight(step) {
   const rows = visibleNodes.value
   if (rows.length === 0) return
-  let i = highlighted.value
+  let i = highlighted.value < 0 ? (step > 0 ? -1 : rows.length) : highlighted.value
   for (let n = 0; n < rows.length; n++) {
     i = (i + step + rows.length) % rows.length
     if (!rows[i].node.disabled) {

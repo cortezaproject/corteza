@@ -112,15 +112,27 @@ describe('NodePicker — concern headings and tiles', () => {
     expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['soft', 'soft'])
     expect(rows.map(r => r.attributes('aria-selected'))).toEqual(['false', 'false'])
 
-    await rows[1].trigger('mousemove')
+    // The first event only places the pointer: a dialog that opens under a
+    // resting pointer gets one, and it highlights nothing.
+    await rows[1].trigger('mousemove', { clientX: 10, clientY: 10 })
+    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['soft', 'soft'])
+    await rows[1].trigger('mousemove', { clientX: 10, clientY: 10 })
+    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['soft', 'soft'])
+
+    await rows[1].trigger('mousemove', { clientX: 12, clientY: 10 })
     expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['soft', 'solid'])
   })
 
-  it('highlights the first match while searching, so Enter picks it', async () => {
+  it('starts a search with no match highlighted, and fills the one an arrow key lands on', async () => {
     mountPicker()
-    await wrapper.find('.search-input').setValue('create')
-    const rows = wrapper.findAll('.node-item')
-    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['solid', 'soft', 'soft'])
+    const input = wrapper.find('.search-input')
+    await input.setValue('create')
+    const tiles = () =>
+      wrapper.findAll('.node-item').map(r => tileOf(r).attributes('data-taq-tile'))
+    expect(tiles()).toEqual(['soft', 'soft', 'soft'])
+
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    expect(tiles()).toEqual(['solid', 'soft', 'soft'])
   })
 
   it('keeps the headings while searching', async () => {

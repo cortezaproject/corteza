@@ -175,6 +175,7 @@ loadFailed:
   title: This TAQ could not be opened
 newTaq: New TAQ
 nodePicker:
+  allResults: All results
   categories:
     actions: Actions
     branches: Branches
@@ -197,6 +198,7 @@ nodePicker:
     housekeeping: Housekeeping
     interface: Interface
     providers: Providers
+  keyHint: '[↑] or [↓] to choose an item · [Enter] to add it'
   noResults: No nodes found matching "{query}"
   nodes:
     branches:

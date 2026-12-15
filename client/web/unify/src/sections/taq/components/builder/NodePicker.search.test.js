@@ -2,8 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 // Searching lists every match across all groups at once, each group under its own
-// heading, the arrow keys and Enter pick from that list across the groups, and
-// branches and loops sit pinned under the search box.
+// heading; a group narrows the list to its matches, the arrow keys and Enter pick
+// from it (nothing starts highlighted), and branches and loops sit pinned under
+// the search box.
 
 const store = { functions: [], triggers: [] }
 
@@ -106,19 +107,30 @@ describe('NodePicker — search across groups', () => {
     expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual(['Records1', 'Email1'])
   })
 
-  it('ArrowDown then Enter picks the second enabled row, and the arrows skip a turned-off one', async () => {
+  it('starts with no row highlighted, so Enter adds nothing until an arrow key moves', async () => {
+    mountPicker([sendEmail, recordCreate])
+
+    await search('email')
+    expect(wrapper.findAll('.node-item').map(n => n.attributes('aria-selected'))).toEqual([
+      'false',
+      'false',
+    ])
+
+    await wrapper.find('.search-input').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('select')).toBeUndefined()
+    expect(wrapper.find('.search-key-hint').exists()).toBe(true)
+  })
+
+  it('ArrowDown twice then Enter picks the second enabled row, and the arrows skip a turned-off one', async () => {
     mountPicker([sendEmail, recordCreate, recordBlock, recordArchive])
 
     await search('record')
     // A turned-off step is listed after the ones that can be added.
     expect(rowLabels()).toEqual(['Archive record', 'Create record', 'Block record'])
-    expect(wrapper.findAll('.node-item').map(n => n.attributes('aria-selected'))).toEqual([
-      'true',
-      'false',
-      'false',
-    ])
 
     const input = wrapper.find('.search-input')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.findAll('.node-item')[0].attributes('aria-selected')).toBe('true')
     await input.trigger('keydown', { key: 'ArrowDown' })
 
     const second = wrapper.findAll('.node-item')[1]
@@ -135,6 +147,49 @@ describe('NodePicker — search across groups', () => {
     expect(wrapper.emitted('select')).toHaveLength(1)
     expect(wrapper.emitted('select')[0][0]).toMatchObject({ ref: 'composeRecordCreate' })
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('ArrowUp from no highlight lands on the last enabled row', async () => {
+    mountPicker([recordCreate, recordBlock, recordArchive])
+
+    await search('record')
+    await wrapper.find('.search-input').trigger('keydown', { key: 'ArrowUp' })
+
+    expect(wrapper.findAll('.node-item').map(n => n.attributes('aria-selected'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ])
+  })
+
+  it('a search group narrows the list to its matches, and All results brings every match back', async () => {
+    mountPicker([sendEmail, recordCreate])
+
+    await search('email')
+    const groups = wrapper.findAll('button.search-group')
+    expect(groups).toHaveLength(2)
+
+    await groups[1].trigger('click')
+    expect(rowLabels()).toEqual(['Send email'])
+    expect(wrapper.findAll('button.search-group')[1].attributes('aria-current')).toBe('true')
+    expect(wrapper.find('.search-all').attributes('aria-current')).toBeUndefined()
+    expect(wrapper.findAll('.node-section')).toHaveLength(1)
+
+    await wrapper.find('.search-all').trigger('click')
+    expect(rowLabels()).toEqual(['Create record', 'Send email'])
+    expect(wrapper.find('.search-all').attributes('aria-current')).toBe('true')
+    expect(wrapper.find('.search-all').text()).toContain('2')
+  })
+
+  it('a narrowed group with no match left falls back to every match', async () => {
+    mountPicker([sendEmail, recordCreate])
+
+    await search('email')
+    await wrapper.findAll('button.search-group')[1].trigger('click')
+    await search('record')
+
+    expect(rowLabels()).toEqual(['Create record'])
+    expect(wrapper.find('.search-all').attributes('aria-current')).toBe('true')
   })
 
   it('Enter on a disabled row adds nothing', async () => {

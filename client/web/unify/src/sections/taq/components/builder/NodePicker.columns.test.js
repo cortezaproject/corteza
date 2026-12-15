@@ -123,6 +123,7 @@ describe('NodePicker — card grid and heading', () => {
     const input = wrapper.find('.search-input')
     await input.setValue('create')
     await input.trigger('keydown', { key: 'ArrowDown' })
+    await input.trigger('keydown', { key: 'ArrowDown' })
     const selected = wrapper.find('[aria-selected="true"]')
     expect(selected.find('.node-title').text()).toBe('Create user')
     expect(
