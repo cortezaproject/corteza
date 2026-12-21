@@ -443,6 +443,10 @@ func handleSuccessfulAuth(req *request.AuthReq) {
 	case req.AuthUser.PendingMFA():
 		req.RedirectTo = GetLinks().Mfa
 
+	case req.Session != nil && req.Session.Values[passwordResetPendingKey] == true:
+		// user came in via password reset link but had to complete MFA first
+		req.RedirectTo = GetLinks().ResetPassword
+
 	case request.GetOAuth2AuthParams(req.Session) != nil:
 		// client authorization flow was paused, continue.
 		req.RedirectTo = GetLinks().OAuth2AuthorizeClient

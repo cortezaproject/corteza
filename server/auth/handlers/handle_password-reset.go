@@ -42,6 +42,13 @@ func (h *AuthHandlers) passwordResetRequested(req *request.AuthReq) error {
 	return nil
 }
 
+const (
+	// set when user arrives with a valid password reset token
+	// and kept until the password is changed; allows us to bring the user back
+	// to the password reset form after MFA is completed
+	passwordResetPendingKey = "passwordResetPending"
+)
+
 func (h *AuthHandlers) resetPasswordForm(req *request.AuthReq) (err error) {
 	h.Log.Debug("password reset form")
 
@@ -68,6 +75,22 @@ func (h *AuthHandlers) resetPasswordForm(req *request.AuthReq) (err error) {
 			h.Log.Debug("valid password reset token found, refreshing page with stored user")
 			req.RedirectTo = GetLinks().ResetPassword
 			req.AuthUser.Save(req.Session)
+			req.Session.Values[passwordResetPendingKey] = true
+			return nil
+		}
+	}
+
+	if req.AuthUser != nil && req.AuthUser.User != nil {
+		// Password can only be set (see resetPasswordProc, wrapped with authOnly)
+		// when all MFA requirements are met; complete MFA first, user will be
+		// returned here afterwards (see handleSuccessfulAuth)
+		switch {
+		case req.AuthUser.UnconfiguredTOTP():
+			req.RedirectTo = GetLinks().MfaTotpNewSecret
+			return nil
+
+		case req.AuthUser.PendingMFA():
+			req.RedirectTo = GetLinks().Mfa
 			return nil
 		}
 	}
@@ -97,6 +120,8 @@ func (h *AuthHandlers) resetPasswordProc(req *request.AuthReq) (err error) {
 			Type: "primary",
 			Text: t("password-reset-requested.alert.password-reset-success"),
 		})
+
+		delete(req.Session.Values, passwordResetPendingKey)
 
 		req.RedirectTo = GetLinks().Profile
 		return nil

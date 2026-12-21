@@ -87,6 +87,12 @@ func (h *AuthHandlers) mfaTotpConfigProc(req *request.AuthReq) (err error) {
 		h.Log.Info("TOTP code verified")
 		req.RedirectTo = GetLinks().Security
 		delete(req.Session.Values, totpSecretKey)
+
+		if req.Session.Values[passwordResetPendingKey] == true {
+			// TOTP setup was forced in the middle of password reset flow
+			handleSuccessfulAuth(req)
+		}
+
 		return nil
 	}
 
