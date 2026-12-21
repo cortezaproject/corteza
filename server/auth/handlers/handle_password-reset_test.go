@@ -248,3 +248,91 @@ func Test_requestPasswordProc(t *testing.T) {
 		})
 	}
 }
+
+func Test_resetPasswordFormWithMFA(t *testing.T) {
+	tcc := []struct {
+		name     string
+		settings func(*settings.Settings)
+		user     func(*types.User)
+		link     string
+	}{
+		{
+			name: "TOTP enforced globally but not configured",
+			settings: func(s *settings.Settings) {
+				s.MultiFactor.TOTP.Enabled = true
+				s.MultiFactor.TOTP.Enforced = true
+			},
+			link: GetLinks().MfaTotpNewSecret,
+		},
+		{
+			name: "TOTP configured and pending",
+			settings: func(s *settings.Settings) {
+				s.MultiFactor.TOTP.Enabled = true
+			},
+			user: func(u *types.User) {
+				u.Meta = &types.UserMeta{}
+				u.Meta.SecurityPolicy.MFA.EnforcedTOTP = true
+			},
+			link: GetLinks().Mfa,
+		},
+		{
+			name: "MFA not enforced",
+			link: "",
+		},
+	}
+
+	for _, tc := range tcc {
+		t.Run(tc.name, func(t *testing.T) {
+			var (
+				rq = require.New(t)
+
+				authSettings = &settings.Settings{}
+
+				authService = &authServiceMocked{
+					validatePasswordResetToken: func(ctx context.Context, token string) (*types.User, error) {
+						u := makeMockUser()
+						u.SetRoles()
+						if tc.user != nil {
+							tc.user(u)
+						}
+						return u, nil
+					},
+				}
+			)
+
+			if tc.settings != nil {
+				tc.settings(authSettings)
+			}
+
+			authHandlers := prepareClientAuthHandlers(authService, authSettings)
+
+			// user opens the link from the email
+			authReq := prepareClientAuthReq(authHandlers, &http.Request{URL: &url.URL{RawQuery: "token=NOT_EMPTY"}}, nil)
+			rq.NoError(authHandlers.resetPasswordForm(authReq))
+			rq.Equal(GetLinks().ResetPassword, authReq.RedirectTo)
+			rq.Equal(true, authReq.Session.Values[passwordResetPendingKey])
+
+			// redirected back to the form, now without the token
+			authReq.Request = &http.Request{URL: &url.URL{}}
+			authReq.RedirectTo = ""
+			rq.NoError(authHandlers.resetPasswordForm(authReq))
+			rq.Equal(tc.link, authReq.RedirectTo)
+
+			// after MFA is completed, user is sent back to the password reset form
+			if tc.link != "" {
+				authReq.AuthUser.CompleteTOTP()
+				handleSuccessfulAuth(authReq)
+				rq.Equal(GetLinks().ResetPassword, authReq.RedirectTo)
+			}
+		})
+	}
+}
+
+func Test_handleSuccessfulAuthWithoutPasswordReset(t *testing.T) {
+	authHandlers := prepareClientAuthHandlers(&authServiceMocked{}, &settings.Settings{})
+	authReq := prepareClientAuthReq(authHandlers, &http.Request{URL: &url.URL{}}, makeMockUser())
+	authReq.AuthUser.CompleteEmailOTP()
+
+	handleSuccessfulAuth(authReq)
+	require.Equal(t, GetLinks().Profile, authReq.RedirectTo)
+}
